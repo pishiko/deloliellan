@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liella! 全楽曲 ライブ歌唱人数・編成一覧</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --border: #e2e8f0;
+      --primary: #7c3aed;
+      --primary-foreground: #ffffff;
+      --warning: #d97706;
+      --link: #2563eb;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    }
+    html.dark {
+      --background: #0b1120;
+      --card: #131c31;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --border: #23304d;
+      --primary: #a78bfa;
+      --primary-foreground: #0f172a;
+      --warning: #fbbf24;
+      --link: #60a5fa;
+    }
+    .diff-row {
+      border-left: 4px solid var(--warning);
+      background-color: color-mix(in srgb, var(--warning) 7%, transparent);
+    }
+    .diff-row:hover {
+      background-color: color-mix(in srgb, var(--warning) 12%, transparent);
+    }
+    .normal-row:hover {
+      background-color: color-mix(in srgb, var(--foreground) 4%, transparent);
+    }
+  </style>
+  <script>
+    (function () {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-4 sm:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-medium text-[var(--muted-foreground)] mb-1">
+          <span>ラブライブ！スーパースター!!</span>
+          <span>•</span>
+          <span>出典: <a href="https://ll-fans.jp/data/artist/91" target="_blank" class="text-[var(--link)] hover:underline">LL-Fans</a>（2026年11月時点）</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Liella! 全楽曲 ライブ歌唱人数・編成一覧</h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+          5人 → 9人 → 11人と変遷したLiella!の全73曲について、原曲音源とライブ披露時の歌唱人数を比較。<br class="hidden sm:inline" />
+          <span class="inline-flex items-center gap-1 font-semibold text-[var(--warning)]">★ 音源と異なるメンバー・人数での歌唱がある楽曲</span>を強調表示しています。
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="themeToggleBtn" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-80 transition" title="テーマ切り替え">
+          🌙 / ☀️
+        </button>
+        <button id="toggleAllBtn" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-80 transition">
+          異編成の詳細をすべて開く
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5">
+        <div class="text-xs text-[var(--muted-foreground)]">Liella! 総楽曲数</div>
+        <div class="text-2xl font-bold tabular-nums mt-1" id="stat-total">73<span class="text-xs font-normal ml-1">曲</span></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--warning)] rounded-lg p-3.5" style="background-color: color-mix(in srgb, var(--warning) 8%, var(--card));">
+        <div class="text-xs font-semibold text-[var(--warning)]">★ 音源と異なる歌唱あり</div>
+        <div class="text-2xl font-bold tabular-nums mt-1 text-[var(--warning)]"><span id="stat-diff">49</span><span class="text-xs font-normal ml-1">曲</span></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5">
+        <div class="text-xs text-[var(--muted-foreground)]">音源通りのみ歌唱</div>
+        <div class="text-2xl font-bold tabular-nums mt-1"><span id="stat-same">22</span><span class="text-xs font-normal ml-1">曲</span></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5">
+        <div class="text-xs text-[var(--muted-foreground)]">ライブ未披露</div>
+        <div class="text-2xl font-bold tabular-nums mt-1 text-[var(--muted-foreground)]" id="stat-unperformed">2<span class="text-xs font-normal ml-1">曲</span></div>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-3">
+      <!-- Exclusion Toggle Banner -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-md border border-[var(--border)] bg-[var(--background)]">
+        <label class="flex items-start sm:items-center gap-2.5 cursor-pointer select-none">
+          <input id="excludePartialChk" type="checkbox" class="mt-0.5 sm:mt-0 w-4 h-4 accent-[var(--primary)] rounded cursor-pointer" />
+          <div>
+            <div class="text-xs sm:text-sm font-semibold text-[var(--foreground)]">
+              欠席・海外・フェス等の少人数参加回を除外する
+            </div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">
+              坂倉花(冬毬)休止・Liyuu(可可)欠席・フユフェス(恋・夏美除く)・海外イベント(3〜5人)・外部フェス/他校コラボ等を除外し、意図的な編成変更のみを表示します
+            </div>
+          </div>
+        </label>
+        <span id="exclStatusBadge" class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
+          全公演を表示中
+        </span>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="flex flex-wrap gap-1.5" id="filterBtns">
+          <button data-filter="all" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-md bg-[var(--primary)] text-[var(--primary-foreground)]">すべて (73)</button>
+          <button data-filter="diff" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-80">★ 異編成ありのみ (<span id="btn-cnt-diff">49</span>)</button>
+          <button data-filter="same" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-80">音源通りのみ (<span id="btn-cnt-same">22</span>)</button>
+          <button data-filter="unperformed" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-80">ライブ未披露 (2)</button>
+          <button data-filter="oc5" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-80">1期生原曲:5人 (27)</button>
+          <button data-filter="oc9" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-80">1・2期生原曲:9人 (21)</button>
+          <button data-filter="oc11" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-80">1〜3期生原曲:11人 (23)</button>
+          <button data-filter="ocOther" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-80">6人/8人原曲 (2)</button>
+        </div>
+        <div class="relative min-w-[220px]">
+          <input id="searchInput" type="text" placeholder="曲名・ライブ名で検索..." class="w-full px-3 py-1.5 text-xs rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+        <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-3 rounded-sm border-l-4 border-[var(--warning)]" style="background-color: color-mix(in srgb, var(--warning) 15%, transparent);"></span> 黄枠・ハイライト行＝音源と異なるメンバー歌唱あり</span>
+        <span class="flex items-center gap-1.5"><span class="inline-block px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--warning)] text-[var(--warning)] text-[10px]">回数</span> 黄色枠の回数＝原曲と異なる人数での歌唱</span>
+      </div>
+    </section>
+
+    <!-- Table -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)]">
+              <th class="py-2.5 px-3 font-semibold">楽曲名 / 発売日</th>
+              <th class="py-2.5 px-2 font-semibold whitespace-nowrap">原曲音源</th>
+              <th class="py-2.5 px-2 font-semibold text-right whitespace-nowrap">計</th>
+              <th class="py-2.5 px-2 font-semibold text-center whitespace-nowrap">5人<br class="sm:hidden" /><span class="text-[10px] font-normal">(1期生)</span></th>
+              <th class="py-2.5 px-2 font-semibold text-center whitespace-nowrap">9人<br class="sm:hidden" /><span class="text-[10px] font-normal">(1・2期生)</span></th>
+              <th class="py-2.5 px-2 font-semibold text-center whitespace-nowrap">11人<br class="sm:hidden" /><span class="text-[10px] font-normal">(1〜3期生)</span></th>
+              <th class="py-2.5 px-3 font-semibold">その他・特別編成</th>
+              <th class="py-2.5 px-2 font-semibold text-center whitespace-nowrap">詳細</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-[var(--border)]">
+          </tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="hidden py-10 text-center text-sm text-[var(--muted-foreground)]">
+        該当する楽曲が見つかりませんでした。
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SONGS = [{"t": "Dancing Heart La-Pa-Pa-Pa!", "u": "https://ll-fans.jp/data/song/314", "r": "2021年04月07日", "oc": 5, "ol": "1期生 (5人)", "tot": 35, "totI": 35, "c5": 33, "c9": 2, "c11": 0, "oth": {}, "othI": {}, "diff": true, "diffI": true, "det": {"9人 (1・2期生)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【愛知公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【宮城公演】 （Day1）"]}}}, {"t": "Dreaming Energy", "u": "https://ll-fans.jp/data/song/315", "r": "2021年04月07日", "oc": 5, "ol": "1期生 (5人)", "tot": 35, "totI": 35, "c5": 33, "c9": 2, "c11": 0, "oth": {}, "othI": {}, "diff": true, "diffI": true, "det": {"9人 (1・2期生)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【愛知公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【宮城公演】 （Day2）"]}}}, {"t": "始まりは君の空", "u": "https://ll-fans.jp/data/song/313", "r": "2021年04月07日", "oc": 5, "ol": "1期生 (5人)", "tot": 56, "totI": 56, "c5": 46, "c9": 0, "c11": 10, "oth": {}, "othI": {}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 10, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【大阪公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【大阪公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【福岡公演】 （Day2）"]}}}, {"t": "私のSymphony", "u": "https://ll-fans.jp/data/song/316", "r": "2021年04月07日", "oc": 5, "ol": "1期生 (5人)", "tot": 68, "totI": 67, "c5": 17, "c9": 16, "c11": 10, "oth": {"コラボ/他作品": 1, "変則(1→5人)": 24}, "othI": {"変則(1→5人)": 24}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 10, "excl": false, "examples": ["LoveLive! Series 15th Anniversary ラブライブ！フェス 【愛知公演】 （Day.2）", "LoveLive! Series 15th Anniversary ラブライブ！フェス 【愛知公演】 （Day.1）", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【広州公演】"]}, "コラボ/合同 (Liella!、THE IDOLM@STER CINDERELLA GIRLS)": {"count": 1, "excl": true, "examples": ["異次元フェス アイドルマスター★♥ラブライブ！歌合戦 （Day.2）"]}, "9人 (1・2期生)": {"count": 16, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【埼玉公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【埼玉公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【東京公演】 （Day2）"]}, "1番かのん(1人)→2番以降1期生(5人)": {"count": 24, "excl": false, "examples": ["MTV Unplugged Presents: LoveLive! Superstar!! Liella! （5/28）", "MTV Unplugged Presents: LoveLive! Superstar!! Liella! （5/27）", "ラブライブ！スーパースター!! Liella! First LoveLive! Tour ～Starlines～ 【東京追加公演】 （Day2）"]}}}, {"t": "START!! True dreams", "u": "https://ll-fans.jp/data/song/337", "r": "2021年07月21日", "oc": 5, "ol": "1期生 (5人)", "tot": 51, "totI": 49, "c5": 45, "c9": 0, "c11": 2, "oth": {"3人(かのん・千砂都・恋)": 1, "変則(5→11人)": 2, "1人(かのん)": 1}, "othI": {"変則(5→11人)": 2}, "diff": true, "diffI": true, "det": {"3人 (かのん・千砂都・恋)": {"count": 1, "excl": true, "examples": ["Japan Weekend Madrid（2026年開催）"]}, "11人 (1〜3期生)": {"count": 2, "excl": false, "examples": ["LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【横浜公演】 （Day.2）", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【横浜公演】 （Day.1）"]}, "1番1期生(5人)→2番以降全員(11人)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【東京公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【福岡公演】 （Day1）"]}, "1人 (かのん)": {"count": 1, "excl": true, "examples": ["Nice to See You in LA!!"]}}}, {"t": "だから僕らは鳴らすんだ！", "u": "https://ll-fans.jp/data/song/338", "r": "2021年07月21日", "oc": 5, "ol": "1期生 (5人)", "tot": 42, "totI": 42, "c5": 42, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "この街でいまキミと", "u": "https://ll-fans.jp/data/song/340", "r": "2021年08月04日", "oc": 5, "ol": "1期生 (5人)", "tot": 29, "totI": 29, "c5": 29, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "未来は風のように", "u": "https://ll-fans.jp/data/song/339", "r": "2021年08月04日", "oc": 5, "ol": "1期生 (5人)", "tot": 49, "totI": 48, "c5": 42, "c9": 0, "c11": 6, "oth": {"3人(かのん・千砂都・恋)": 1}, "othI": {}, "diff": true, "diffI": true, "det": {"3人 (かのん・千砂都・恋)": {"count": 1, "excl": true, "examples": ["Japan Weekend Madrid（2026年開催）"]}, "11人 (1〜3期生)": {"count": 6, "excl": false, "examples": ["LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【広州公演】", "超体験NHKフェス2024 in SHIBUYA アニメ「ラブライブ！スーパースター!!」Liella! みんな、あつまれーー！ファンミーティング！", "ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【東京公演】 （Day2）"]}}}, {"t": "1.2.3！", "u": "https://ll-fans.jp/data/song/360", "r": "2021年08月25日", "oc": 5, "ol": "1期生 (5人)", "tot": 40, "totI": 40, "c5": 0, "c9": 2, "c11": 0, "oth": {"5人(かのん・千砂都・恋・メイ・マルガレーテ)": 4, "2人(3期生)": 4, "3人(かのん・すみれ・恋)": 6, "3人(かのん・可可・千砂都)": 24}, "othI": {"5人(かのん・千砂都・恋・メイ・マルガレーテ)": 4, "2人(3期生)": 4, "3人(かのん・すみれ・恋)": 6, "3人(かのん・可可・千砂都)": 24}, "diff": true, "diffI": true, "det": {"5人 (かのん・千砂都・恋・メイ・マルガレーテ)": {"count": 4, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.2）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.1）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【神奈川公演】 （Day.2）"]}, "2人 (3期生)": {"count": 4, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【東京公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【東京公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【福岡公演】 （Day2）"]}, "9人 (1・2期生)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【東京公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【大阪公演】 （Day2）"]}, "3人 (かのん・すみれ・恋)": {"count": 6, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 2nd LoveLive! ～What a Wonderful Dream!!～ 【with Yuigaoka Girls Band】 （Day2）", "ラブライブ！スーパースター!! Liella! 2nd LoveLive! ～What a Wonderful Dream!!～ 【with Yuigaoka Girls Band】 （Day1）", "ラブライブ！スーパースター!! Liella! 2nd LoveLive! ～What a Wonderful Dream!!～ 【名古屋公演】 （Day2）"]}, "3人 (かのん・可可・千砂都)": {"count": 24, "excl": false, "examples": ["MTV Unplugged Presents: LoveLive! Superstar!! Liella! （5/28）", "MTV Unplugged Presents: LoveLive! Superstar!! Liella! （5/27）", "ラブライブ！スーパースター!! Liella! First LoveLive! Tour ～Starlines～ 【東京追加公演】 （Day2）"]}}}, {"t": "GOING UP", "u": "https://ll-fans.jp/data/song/359", "r": "2021年08月25日", "oc": 5, "ol": "1期生 (5人)", "tot": 26, "totI": 26, "c5": 4, "c9": 0, "c11": 0, "oth": {"1人(かのん)": 22}, "othI": {"1人(かのん)": 22}, "diff": true, "diffI": true, "det": {"1人 (かのん)": {"count": 22, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! First LoveLive! Tour ～Starlines～ 【東京追加公演】 （Day2）", "ラブライブ！スーパースター!! Liella! First LoveLive! Tour ～Starlines～ 【東京追加公演】 （Day1）", "ラブライブ！スーパースター!! Liella! First LoveLive! Tour ～Starlines～ 【宮城公演】 （Day2）"]}}}, {"t": "未来予報ハレルヤ！", "u": "https://ll-fans.jp/data/song/351", "r": "2021年08月25日", "oc": 5, "ol": "1期生 (5人)", "tot": 34, "totI": 34, "c5": 34, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "Wish Song", "u": "https://ll-fans.jp/data/song/382", "r": "2021年09月29日", "oc": 5, "ol": "1期生 (5人)", "tot": 37, "totI": 36, "c5": 31, "c9": 0, "c11": 5, "oth": {"3人(かのん・千砂都・恋)": 1}, "othI": {}, "diff": true, "diffI": true, "det": {"3人 (かのん・千砂都・恋)": {"count": 1, "excl": true, "examples": ["Japan Weekend Madrid（2026年開催）"]}, "11人 (1〜3期生)": {"count": 5, "excl": false, "examples": ["LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【広州公演】", "ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【東京公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【東京公演】 （Day1）"]}}}, {"t": "バイバイしちゃえば！？", "u": "https://ll-fans.jp/data/song/384", "r": "2021年09月29日", "oc": 5, "ol": "1期生 (5人)", "tot": 34, "totI": 34, "c5": 0, "c9": 2, "c11": 0, "oth": {"2人(千砂都・すみれ)": 28, "4人(2期生)": 4}, "othI": {"2人(千砂都・すみれ)": 28, "4人(2期生)": 4}, "diff": true, "diffI": true, "det": {"2人 (千砂都・すみれ)": {"count": 28, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! First Generation LoveLive! ～Wonderful Starlines～ 【東京公演】 （Day2）", "ラブライブ！スーパースター!! Liella! First Generation LoveLive! ～Wonderful Starlines～ 【東京公演】 （Day1）", "ラブライブ！スーパースター!! Liella! First Generation LoveLive! ～Wonderful Starlines～ 【大阪公演】 （Day2）"]}, "4人 (2期生)": {"count": 4, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【東京公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【東京公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【福岡公演】 （Day2）"]}, "9人 (1・2期生)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【北海道公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【千葉公演】 （Day2）"]}}}, {"t": "瞬きの先へ", "u": "https://ll-fans.jp/data/song/385", "r": "2021年09月29日", "oc": 5, "ol": "1期生 (5人)", "tot": 32, "totI": 32, "c5": 32, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "Day1", "u": "https://ll-fans.jp/data/song/394", "r": "2021年10月20日", "oc": 5, "ol": "1期生 (5人)", "tot": 70, "totI": 70, "c5": 41, "c9": 14, "c11": 11, "oth": {"変則(6→11人)": 1, "3人(KALEIDOSCORE)": 3}, "othI": {"変則(6→11人)": 1, "3人(KALEIDOSCORE)": 3}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 11, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.1）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【神奈川公演】 （Day.1）", "ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【東京公演】 （Day2）"]}, "1番2・3期生(6人)→2番以降全員(11人)": {"count": 1, "excl": false, "examples": ["LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【広州公演】"]}, "3人 (KALEIDOSCORE)": {"count": 3, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー埼玉公演（KALEIDOSCORE）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー埼玉公演（KALEIDOSCORE）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー埼玉公演（KALEIDOSCORE）】 （Day1）"]}, "9人 (1・2期生)": {"count": 14, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【埼玉公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【埼玉公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【東京公演】 （Day2）"]}}}, {"t": "Dream Rainbow", "u": "https://ll-fans.jp/data/song/395", "r": "2021年10月20日", "oc": 5, "ol": "1期生 (5人)", "tot": 34, "totI": 34, "c5": 34, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "Starlight Prologue", "u": "https://ll-fans.jp/data/song/392", "r": "2021年10月20日", "oc": 5, "ol": "1期生 (5人)", "tot": 40, "totI": 40, "c5": 32, "c9": 0, "c11": 8, "oth": {}, "othI": {}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 8, "excl": false, "examples": ["LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【横浜公演】 （Day.2）", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【上海公演】", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【広州公演】"]}}}, {"t": "ノンフィクション!!", "u": "https://ll-fans.jp/data/song/390", "r": "2021年10月20日", "oc": 5, "ol": "1期生 (5人)", "tot": 59, "totI": 55, "c5": 43, "c9": 0, "c11": 12, "oth": {"10人(冬毬除く)": 3, "コラボ/他作品": 1}, "othI": {}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 12, "excl": false, "examples": ["LoveLive! Series 15th Anniversary ラブライブ！フェス 【愛知公演】 （Day.2）", "Liella!のちゅーとりえら!! （第5回）", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【横浜公演】 （Day.1）"]}, "10人 (1〜3期生・冬毬除く)": {"count": 3, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 昼公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月5日 (土) 夜公演）"]}, "コラボ/合同 (スペシャルミステリアスユニット: 桜内梨子、天王寺璃奈、平安名すみれ、柊 摩央、夕霧綴理 Ver.)": {"count": 1, "excl": true, "examples": ["LoveLive! Series Presents ユニット甲子園 2024 （Day.2）"]}}}, {"t": "Departure", "u": "https://ll-fans.jp/data/song/393", "r": "2021年10月27日", "oc": 5, "ol": "1期生 (5人)", "tot": 3, "totI": 3, "c5": 3, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "Primary", "u": "https://ll-fans.jp/data/song/352", "r": "2021年10月27日", "oc": 5, "ol": "1期生 (5人)", "tot": 27, "totI": 27, "c5": 6, "c9": 0, "c11": 0, "oth": {"1人(恋)": 8, "1人(冬毬)": 7, "2人(可可・恋)": 2, "2人(すみれ・恋)": 2, "2人(かのん・恋)": 1, "2人(千砂都・恋)": 1}, "othI": {"1人(恋)": 8, "1人(冬毬)": 7, "2人(可可・恋)": 2, "2人(すみれ・恋)": 2, "2人(かのん・恋)": 1, "2人(千砂都・恋)": 1}, "diff": true, "diffI": true, "det": {"1人 (恋)": {"count": 8, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! First Generation LoveLive! ～Wonderful Starlines～ 【東京公演】 （Day2）", "ラブライブ！スーパースター!! Liella! First Generation LoveLive! ～Wonderful Starlines～ 【東京公演】 （Day1）", "ラブライブ！スーパースター!! Liella! First Generation LoveLive! ～Wonderful Starlines～ 【大阪公演】 （Day2）"]}, "1人 (冬毬)": {"count": 7, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【最終章ー神奈川公演】 （Day1）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー福岡公演（5yncri5e!）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー福岡公演（5yncri5e!）】 （Day2＜1回目＞）"]}, "2人 (可可・恋)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! First LoveLive! Tour ～Starlines～ 【千葉公演】 （Day2）", "ラブライブ！スーパースター!! Liella! First LoveLive! Tour ～Starlines～ 【福岡公演】 （Day2）"]}, "2人 (すみれ・恋)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! First LoveLive! Tour ～Starlines～ 【千葉公演】 （Day1）", "ラブライブ！スーパースター!! Liella! First LoveLive! Tour ～Starlines～ 【愛知公演】 （Day2）"]}, "2人 (かのん・恋)": {"count": 1, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! First LoveLive! Tour ～Starlines～ 【愛知公演】 （Day1）"]}, "2人 (千砂都・恋)": {"count": 1, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! First LoveLive! Tour ～Starlines～ 【福岡公演】 （Day1）"]}}}, {"t": "LIVE with a smile!", "u": "https://ll-fans.jp/data/song/363", "r": "2021年11月03日", "oc": 5, "ol": "1期生 (5人)", "tot": 4, "totI": 4, "c5": 4, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "Shooting Voice!!", "u": "https://ll-fans.jp/data/song/389", "r": "2021年11月24日", "oc": 5, "ol": "1期生 (5人)", "tot": 23, "totI": 22, "c5": 19, "c9": 3, "c11": 0, "oth": {"5人(2・3期生※冬毬除く)": 1}, "othI": {}, "diff": true, "diffI": true, "det": {"5人 (2〜3期生・冬毬除く)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! Special LoveLive! ～Connect the Stars～"]}, "9人 (1・2期生)": {"count": 3, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【埼玉公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【東京公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【大阪公演】 （Day1）"]}}}, {"t": "トゥ トゥ トゥ！", "u": "https://ll-fans.jp/data/song/410", "r": "2022年02月25日", "oc": 5, "ol": "1期生 (5人)", "tot": 11, "totI": 11, "c5": 11, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "探して！Future", "u": "https://ll-fans.jp/data/song/401", "r": "2022年02月25日", "oc": 5, "ol": "1期生 (5人)", "tot": 5, "totI": 5, "c5": 5, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "What a Wonderful Dream!!", "u": "https://ll-fans.jp/data/song/412", "r": "2022年03月02日", "oc": 5, "ol": "1期生 (5人)", "tot": 50, "totI": 48, "c5": 20, "c9": 0, "c11": 4, "oth": {"6人(すみれ・恋・きな子・メイ・四季・夏美)": 1, "5人(2・3期生※冬毬除く)": 1, "3人(KALEIDOSCORE)": 8, "5人(5yncri5e!)": 8, "3人(CatChu!)": 8}, "othI": {"3人(KALEIDOSCORE)": 8, "5人(5yncri5e!)": 8, "3人(CatChu!)": 8}, "diff": true, "diffI": true, "det": {"6人 (すみれ・恋・きな子・メイ・四季・夏美)": {"count": 1, "excl": true, "examples": ["LoveLive! Series 15th Anniversary ラブライブ！フェス 【愛知公演】 （Day.2）"]}, "11人 (1〜3期生)": {"count": 4, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.2）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.1）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【神奈川公演】 （Day.2）"]}, "5人 (2〜3期生・冬毬除く)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! Special LoveLive! ～Connect the Stars～"]}, "3人 (KALEIDOSCORE)": {"count": 8, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー埼玉公演（KALEIDOSCORE）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー埼玉公演（KALEIDOSCORE）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー埼玉公演（KALEIDOSCORE）】 （Day1）"]}, "5人 (5yncri5e!)": {"count": 8, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー福岡公演（5yncri5e!）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー福岡公演（5yncri5e!）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー福岡公演（5yncri5e!）】 （Day1）"]}, "3人 (CatChu!)": {"count": 8, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー宮城公演（CatChu!）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー宮城公演（CatChu!）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー宮城公演（CatChu!）】 （Day1）"]}}}, {"t": "ユニゾン", "u": "https://ll-fans.jp/data/song/418", "r": "2022年03月02日", "oc": 5, "ol": "1期生 (5人)", "tot": 13, "totI": 13, "c5": 10, "c9": 3, "c11": 0, "oth": {}, "othI": {}, "diff": true, "diffI": true, "det": {"9人 (1・2期生)": {"count": 3, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【埼玉公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【北海道公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【千葉公演】 （Day1）"]}}}, {"t": "Welcome to 僕らのセカイ", "u": "https://ll-fans.jp/data/song/456", "r": "2022年08月17日", "oc": 5, "ol": "1期生 (5人)", "tot": 19, "totI": 19, "c5": 19, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "Go!! リスタート", "u": "https://ll-fans.jp/data/song/465", "r": "2022年08月17日", "oc": 6, "ol": "1期生+きな子 (6人)", "tot": 14, "totI": 14, "c5": 0, "c9": 0, "c11": 0, "oth": {"6人(1期生+きな子)": 14}, "othI": {"6人(1期生+きな子)": 14}, "diff": false, "diffI": false, "det": {}}, {"t": "Special Color", "u": "https://ll-fans.jp/data/song/692", "r": "2024年11月13日", "oc": 8, "ol": "1・2期生※かのん除く (8人)", "tot": 10, "totI": 10, "c5": 0, "c9": 0, "c11": 0, "oth": {"8人(1・2期生※かのん除く)": 10}, "othI": {"8人(1・2期生※かのん除く)": 10}, "diff": false, "diffI": false, "det": {}}, {"t": "WE WILL!!", "u": "https://ll-fans.jp/data/song/455", "r": "2022年08月03日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 40, "totI": 36, "c5": 0, "c9": 32, "c11": 2, "oth": {"5人(かのん・恋・メイ・四季・マルガレーテ)": 1, "10人(冬毬除く)": 1, "変則(9→11人)": 2, "1人(千砂都)": 1, "8人(可可除く)": 1}, "othI": {"変則(9→11人)": 2}, "diff": true, "diffI": true, "det": {"5人 (かのん・恋・メイ・四季・マルガレーテ)": {"count": 1, "excl": true, "examples": ["Anime X Game Festival 2025（AGF KOREA 2025） （12月6日（RED STAGE））"]}, "10人 (1〜3期生・冬毬除く)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月5日 (土) 夜公演）"]}, "11人 (1〜3期生)": {"count": 2, "excl": false, "examples": ["LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【上海公演】", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【広州公演】"]}, "1番1・2期生(9人)→2番以降全員(11人)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【東京公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【福岡公演】 （Day2）"]}, "1人 (千砂都)": {"count": 1, "excl": true, "examples": ["異次元フェス アイドルマスター★♥ラブライブ！歌合戦 （Day.1）"]}, "8人 (1・2期生・可可除く)": {"count": 1, "excl": true, "examples": ["BUSHIROAD ROCK FESTIVAL 2023"]}}}, {"t": "スター宣言", "u": "https://ll-fans.jp/data/song/458", "r": "2022年08月03日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 28, "totI": 27, "c5": 0, "c9": 18, "c11": 9, "oth": {"5人(2・3期生※冬毬除く)": 1}, "othI": {}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 9, "excl": false, "examples": ["LoveLive! Series 15th Anniversary ラブライブ！フェス 【愛知公演】 （Day.1）", "リスアニ！LIVE2024 （SUNDAY STAGE）", "異次元フェス アイドルマスター★♥ラブライブ！歌合戦 （Day.2）"]}, "5人 (2〜3期生・冬毬除く)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! Special LoveLive! ～Connect the Stars～"]}}}, {"t": "水しぶきのサイン", "u": "https://ll-fans.jp/data/song/461", "r": "2022年08月10日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 20, "totI": 20, "c5": 0, "c9": 16, "c11": 4, "oth": {}, "othI": {}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 4, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! 2026 （8月2日(日)）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! 2026 （8月1日(土) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! 2026 （8月1日(土) 昼公演）"]}}}, {"t": "追いかける夢の先で", "u": "https://ll-fans.jp/data/song/460", "r": "2022年08月10日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 20, "totI": 19, "c5": 0, "c9": 17, "c11": 2, "oth": {"10人(冬毬除く)": 1}, "othI": {}, "diff": true, "diffI": true, "det": {"10人 (1〜3期生・冬毬除く)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! Special LoveLive! ～Connect the Stars～"]}, "11人 (1〜3期生)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【最終章ー神奈川公演】 （Day2）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【最終章ー神奈川公演】 （Day1）"]}}}, {"t": "揺らぐわ", "u": "https://ll-fans.jp/data/song/467", "r": "2022年08月17日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 21, "totI": 20, "c5": 0, "c9": 17, "c11": 0, "oth": {"3人(CatChu!)": 3, "8人(可可除く)": 1}, "othI": {"3人(CatChu!)": 3}, "diff": true, "diffI": true, "det": {"3人 (CatChu!)": {"count": 3, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第1章ー愛知公演（CatChu!）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第1章ー愛知公演（CatChu!）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第1章ー愛知公演（CatChu!）】 （Day1）"]}, "8人 (1・2期生・可可除く)": {"count": 1, "excl": true, "examples": ["BUSHIROAD ROCK FESTIVAL 2023"]}}}, {"t": "色づいて透明", "u": "https://ll-fans.jp/data/song/466", "r": "2022年08月17日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 18, "totI": 18, "c5": 0, "c9": 15, "c11": 0, "oth": {"3人(KALEIDOSCORE)": 3}, "othI": {"3人(KALEIDOSCORE)": 3}, "diff": true, "diffI": true, "det": {"3人 (KALEIDOSCORE)": {"count": 3, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第1章ー新潟公演（KALEIDOSCORE）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第1章ー新潟公演（KALEIDOSCORE）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第1章ー新潟公演（KALEIDOSCORE）】 （Day1）"]}}}, {"t": "Chance Day, Chance Way！", "u": "https://ll-fans.jp/data/song/478", "r": "2022年09月21日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 26, "totI": 26, "c5": 0, "c9": 19, "c11": 3, "oth": {"6人(可可・すみれ・きな子・四季・夏美・冬毬)": 4}, "othI": {"6人(可可・すみれ・きな子・四季・夏美・冬毬)": 4}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 3, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! 2026 （8月2日(日)）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! 2026 （8月1日(土) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! 2026 （8月1日(土) 昼公演）"]}, "6人 (可可・すみれ・きな子・四季・夏美・冬毬)": {"count": 4, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.2）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.1）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【神奈川公演】 （Day.2）"]}}}, {"t": "POP TALKING", "u": "https://ll-fans.jp/data/song/480", "r": "2022年09月21日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 24, "totI": 24, "c5": 0, "c9": 17, "c11": 0, "oth": {"4人(2期生)": 4, "5人(5yncri5e!)": 3}, "othI": {"4人(2期生)": 4, "5人(5yncri5e!)": 3}, "diff": true, "diffI": true, "det": {"4人 (2期生)": {"count": 4, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.2）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.1）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【神奈川公演】 （Day.2）"]}, "5人 (5yncri5e!)": {"count": 3, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第1章ー大阪公演（5yncri5e!）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第1章ー大阪公演（5yncri5e!）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第1章ー大阪公演（5yncri5e!）】 （Day1）"]}}}, {"t": "ビタミンSUMMER！", "u": "https://ll-fans.jp/data/song/470", "r": "2022年09月21日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 35, "totI": 30, "c5": 0, "c9": 20, "c11": 10, "oth": {"5人(千砂都・すみれ・メイ・夏美・マルガレーテ)": 1, "10人(冬毬除く)": 3, "8人(可可除く)": 1}, "othI": {}, "diff": true, "diffI": true, "det": {"5人 (千砂都・すみれ・メイ・夏美・マルガレーテ)": {"count": 1, "excl": true, "examples": ["LoveLive! Series 15th Anniversary ラブライブ！フェス 【愛知公演】 （Day.1）"]}, "11人 (1〜3期生)": {"count": 10, "excl": false, "examples": ["LuckyFes'26", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! 2026 （8月2日(日)）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【最終章ー神奈川公演】 （Day1）"]}, "10人 (1〜3期生・冬毬除く)": {"count": 3, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 昼公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月5日 (土) 夜公演）"]}, "8人 (1・2期生・可可除く)": {"count": 1, "excl": true, "examples": ["BUSHIROAD ROCK FESTIVAL 2023"]}}}, {"t": "ユートピアマジック", "u": "https://ll-fans.jp/data/song/479", "r": "2022年09月21日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 18, "totI": 18, "c5": 0, "c9": 14, "c11": 4, "oth": {}, "othI": {}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 4, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.2）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.1）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【神奈川公演】 （Day.2）"]}}}, {"t": "Sing！Shine！Smile！", "u": "https://ll-fans.jp/data/song/485", "r": "2022年10月19日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 27, "totI": 25, "c5": 0, "c9": 15, "c11": 10, "oth": {"3人(可可・すみれ・マルガレーテ)": 1, "コラボ/他作品": 1}, "othI": {}, "diff": true, "diffI": true, "det": {"3人 (可可・すみれ・マルガレーテ)": {"count": 1, "excl": true, "examples": ["Anime Festival Asia Singapore 2026"]}, "コラボ/合同 (出演者全員)": {"count": 1, "excl": true, "examples": ["LoveLive! Series 15th Anniversary ラブライブ！フェス 前夜祭 FILM LIVE ～未来へ届けるタイムカプセル～ （11日 (日) 夜公演）"]}, "11人 (1〜3期生)": {"count": 10, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.2）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.2）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.1）"]}}}, {"t": "TO BE CONTINUED", "u": "https://ll-fans.jp/data/song/489", "r": "2022年10月19日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 36, "totI": 32, "c5": 0, "c9": 16, "c11": 13, "oth": {"3人(かのん・千砂都・恋)": 1, "4人(かのん・可可・四季・マルガレーテ)": 1, "9人(恋・夏美除く)": 1, "3人(CatChu!)": 3, "8人(可可除く)": 1}, "othI": {"3人(CatChu!)": 3}, "diff": true, "diffI": true, "det": {"3人 (かのん・千砂都・恋)": {"count": 1, "excl": true, "examples": ["Japan Weekend Madrid（2026年開催）"]}, "11人 (1〜3期生)": {"count": 13, "excl": false, "examples": ["LuckyFes'26", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.2）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【神奈川公演】 （Day.2）"]}, "4人 (かのん・可可・四季・マルガレーテ)": {"count": 1, "excl": true, "examples": ["CON-CON HONG KONG 2026"]}, "9人 (恋・夏美除く)": {"count": 1, "excl": true, "examples": ["オダイバ!!超次元音楽祭 フユフェス2025"]}, "3人 (CatChu!)": {"count": 3, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー宮城公演（CatChu!）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー宮城公演（CatChu!）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー宮城公演（CatChu!）】 （Day1）"]}, "8人 (1・2期生・可可除く)": {"count": 1, "excl": true, "examples": ["BUSHIROAD ROCK FESTIVAL 2023"]}}}, {"t": "名前呼びあうように", "u": "https://ll-fans.jp/data/song/490", "r": "2022年10月19日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 14, "totI": 14, "c5": 0, "c9": 14, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "未来の音が聴こえる", "u": "https://ll-fans.jp/data/song/488", "r": "2022年10月19日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 22, "totI": 22, "c5": 0, "c9": 20, "c11": 2, "oth": {}, "othI": {}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【神奈川公演】 （Day.2）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【神奈川公演】 （Day.1）"]}}}, {"t": "Time to go", "u": "https://ll-fans.jp/data/song/487", "r": "2022年10月26日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 1, "totI": 1, "c5": 0, "c9": 1, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "プライム・アドベンチャー", "u": "https://ll-fans.jp/data/song/472", "r": "2022年10月26日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 27, "totI": 27, "c5": 0, "c9": 0, "c11": 2, "oth": {"3人(KALEIDOSCORE)": 6, "5人(5yncri5e!)": 6, "3人(CatChu!)": 6, "3人(メイ・四季・夏美)": 7}, "othI": {"3人(KALEIDOSCORE)": 6, "5人(5yncri5e!)": 6, "3人(CatChu!)": 6, "3人(メイ・四季・夏美)": 7}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【最終章ー神奈川公演】 （Day2）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【最終章ー神奈川公演】 （Day1）"]}, "3人 (KALEIDOSCORE)": {"count": 6, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー埼玉公演（KALEIDOSCORE）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー埼玉公演（KALEIDOSCORE）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー埼玉公演（KALEIDOSCORE）】 （Day1）"]}, "5人 (5yncri5e!)": {"count": 6, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー福岡公演（5yncri5e!）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー福岡公演（5yncri5e!）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー福岡公演（5yncri5e!）】 （Day1）"]}, "3人 (CatChu!)": {"count": 6, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー宮城公演（CatChu!）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー宮城公演（CatChu!）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー宮城公演（CatChu!）】 （Day1）"]}, "3人 (メイ・四季・夏美)": {"count": 7, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【埼玉公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【東京公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 3rd LoveLive! Tour ～WE WILL!!～ 【大阪公演】 （Day2）"]}}}, {"t": "Including you", "u": "https://ll-fans.jp/data/song/501", "r": "2023年02月24日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 6, "totI": 6, "c5": 0, "c9": 6, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "Second Sparkle", "u": "https://ll-fans.jp/data/song/508", "r": "2023年03月15日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 23, "totI": 18, "c5": 0, "c9": 10, "c11": 8, "oth": {"10人(冬毬除く)": 3, "9人(恋・夏美除く)": 1, "8人(可可除く)": 1}, "othI": {}, "diff": true, "diffI": true, "det": {"10人 (1〜3期生・冬毬除く)": {"count": 3, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 昼公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月5日 (土) 夜公演）"]}, "11人 (1〜3期生)": {"count": 8, "excl": false, "examples": ["Liella!のちゅーとりえら!! （第4回）", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【横浜公演】 （Day.2）", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【横浜公演】 （Day.1）"]}, "9人 (恋・夏美除く)": {"count": 1, "excl": true, "examples": ["オダイバ!!超次元音楽祭 フユフェス2025"]}, "8人 (1・2期生・可可除く)": {"count": 1, "excl": true, "examples": ["BUSHIROAD ROCK FESTIVAL 2023"]}}}, {"t": "MIRACLE NEW STORY", "u": "https://ll-fans.jp/data/song/499", "r": "2023年05月17日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 22, "totI": 17, "c5": 0, "c9": 6, "c11": 11, "oth": {"コラボ/他作品": 3, "10人(冬毬除く)": 1, "8人(可可除く)": 1}, "othI": {}, "diff": true, "diffI": true, "det": {"コラボ/合同 (1〜3期生 Ver.｜ゆいがおー、相良茉優さん、田中ちえ美さんも参加)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! 結女体育祭 （1日目 昼の部）"]}, "11人 (1〜3期生)": {"count": 11, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! 2026 （8月1日(土) 昼公演）", "Liella!のちゅーとりえら!! 2期 （第2回）", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【横浜公演】 （Day.1）"]}, "コラボ/合同 (1〜3期生 Ver.｜楽曲終盤でSunny Passionの二人も合流して一緒に歌唱)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! Special LoveLive! ～Connect the Stars～"]}, "10人 (1〜3期生・冬毬除く)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）"]}, "コラボ/合同 (花宮初奈（乙宗梢役）、Machico（伊吹 翼役）、降幡 愛（黒澤ルビィ役）、山下七海（大槻 唯役）、鈴原希実（桜小路きな子役）、岡咲美保（市川雛菜役）、相良茉優（中須かすみ役）)": {"count": 1, "excl": true, "examples": ["異次元フェス アイドルマスター★♥ラブライブ！歌合戦 （Day.1）"]}, "8人 (1・2期生・可可除く)": {"count": 1, "excl": true, "examples": ["BUSHIROAD ROCK FESTIVAL 2023"]}}}, {"t": "キラーキューン☆", "u": "https://ll-fans.jp/data/song/540", "r": "2023年05月17日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 36, "totI": 23, "c5": 0, "c9": 7, "c11": 13, "oth": {"3人(可可・すみれ・マルガレーテ)": 1, "コラボ/他作品": 4, "5人(かのん・恋・メイ・四季・マルガレーテ)": 1, "4人(5yncri5e!※冬毬除く)": 2, "10人(冬毬除く)": 3, "9人(恋・夏美除く)": 1, "5人(5yncri5e!)": 3, "2人(メイ・冬毬)": 1}, "othI": {"5人(5yncri5e!)": 3}, "diff": true, "diffI": true, "det": {"3人 (可可・すみれ・マルガレーテ)": {"count": 1, "excl": true, "examples": ["Anime Festival Asia Singapore 2026"]}, "コラボ/合同 (1〜3期生 Ver.｜ゆいがおー、斉藤朱夏さん、小林愛香さんも参加)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! 結女体育祭 （2日目 昼の部）"]}, "5人 (かのん・恋・メイ・四季・マルガレーテ)": {"count": 1, "excl": true, "examples": ["Anime X Game Festival 2025（AGF KOREA 2025） （12月6日（RED STAGE））"]}, "4人 (5yncri5e!・冬毬除く)": {"count": 2, "excl": true, "examples": ["AiScReam presents TOPPING LIVE とけちゃう前に会いに来て♡♡♡ （Day.2）", "AiScReam presents TOPPING LIVE とけちゃう前に会いに来て♡♡♡ （Day.1）"]}, "コラボ/合同 (1〜3期生 ＆ Sunny Passion Ver.)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! Special LoveLive! ～Connect the Stars～"]}, "10人 (1〜3期生・冬毬除く)": {"count": 3, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 昼公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月5日 (土) 夜公演）"]}, "9人 (恋・夏美除く)": {"count": 1, "excl": true, "examples": ["オダイバ!!超次元音楽祭 フユフェス2025"]}, "11人 (1〜3期生)": {"count": 13, "excl": false, "examples": ["LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【横浜公演】 （Day.1）", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【上海公演】", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【広州公演】"]}, "コラボ/合同 (歩夢・せつ菜・ミア Ver.)": {"count": 2, "excl": true, "examples": ["LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【ソウル公演】 （12月15日）", "LoveLive! Series Asia Tour 2024 ～みんなで叶える物語～ 【ソウル公演】 （12月14日）"]}, "5人 (5yncri5e!)": {"count": 3, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー福岡公演（5yncri5e!）】 （Day2＜2回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー福岡公演（5yncri5e!）】 （Day2＜1回目＞）", "ラブライブ！スーパースター!! Liella! ユニットライブ＆ファンミーティングツアー 心・技・体！極上大冒険!! 【第2章ー福岡公演（5yncri5e!）】 （Day1）"]}, "2人 (メイ・冬毬)": {"count": 1, "excl": true, "examples": ["LoveLive! Series Presents ユニット甲子園 2024 （Day.1）"]}}}, {"t": "UNIVERSE!!", "u": "https://ll-fans.jp/data/song/549", "r": "2023年07月05日", "oc": 9, "ol": "1・2期生 (9人)", "tot": 19, "totI": 15, "c5": 0, "c9": 0, "c11": 15, "oth": {"10人(冬毬除く)": 3, "9人(恋・夏美除く)": 1}, "othI": {}, "diff": true, "diffI": true, "det": {"11人 (1〜3期生)": {"count": 15, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.2）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.1）", "ラブライブ！スーパースター!! Liella! 5th LoveLive! 〜Twinkle Triangle〜 【東京公演】 （Day2）"]}, "10人 (1〜3期生・冬毬除く)": {"count": 3, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 昼公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月5日 (土) 夜公演）"]}, "9人 (恋・夏美除く)": {"count": 1, "excl": true, "examples": ["オダイバ!!超次元音楽祭 フユフェス2025"]}}}, {"t": "Jump Into the New World", "u": "https://ll-fans.jp/data/song/558", "r": "2023年08月02日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 27, "totI": 26, "c5": 0, "c9": 0, "c11": 26, "oth": {"10人(冬毬除く)": 1}, "othI": {}, "diff": true, "diffI": false, "det": {"10人 (1〜3期生・冬毬除く)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! Special LoveLive! ～Connect the Stars～"]}}}, {"t": "FANTASTiC", "u": "https://ll-fans.jp/data/song/628", "r": "2024年01月10日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 12, "totI": 12, "c5": 0, "c9": 0, "c11": 8, "oth": {"2人(3期生)": 4}, "othI": {"2人(3期生)": 4}, "diff": true, "diffI": true, "det": {"2人 (3期生)": {"count": 4, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.2）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【愛知公演】 （Day.1）", "ラブライブ！スーパースター!! Liella! 7th LoveLive! ～Fly! MUSIC WORLD♪～ 【神奈川公演】 （Day.2）"]}}}, {"t": "シェキラ☆☆☆", "u": "https://ll-fans.jp/data/song/627", "r": "2024年01月10日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 26, "totI": 22, "c5": 0, "c9": 0, "c11": 22, "oth": {"コラボ/他作品": 1, "5人(かのん・恋・メイ・四季・マルガレーテ)": 1, "10人(冬毬除く)": 2}, "othI": {}, "diff": true, "diffI": false, "det": {"コラボ/合同 (ゆいがおー、斉藤朱夏さん、小林愛香さんも参加)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! 結女体育祭 （2日目 夜の部）"]}, "5人 (かのん・恋・メイ・四季・マルガレーテ)": {"count": 1, "excl": true, "examples": ["Anime X Game Festival 2025（AGF KOREA 2025） （12月6日（RED STAGE））"]}, "10人 (1〜3期生・冬毬除く)": {"count": 2, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! Special LoveLive! ～Connect the Stars～", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 昼公演）"]}}}, {"t": "アイコトバ！", "u": "https://ll-fans.jp/data/song/671", "r": "2024年07月26日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 16, "totI": 10, "c5": 0, "c9": 0, "c11": 10, "oth": {"コラボ/他作品": 1, "10人(冬毬除く)": 4, "9人(恋・夏美除く)": 1}, "othI": {}, "diff": true, "diffI": false, "det": {"コラボ/合同 (ゆいがおー、相良茉優さん、田中ちえ美さんも参加)": {"count": 1, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! 結女体育祭 （1日目 夜の部）"]}, "10人 (1〜3期生・冬毬除く)": {"count": 4, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! Special LoveLive! ～Connect the Stars～", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 昼公演）"]}, "9人 (恋・夏美除く)": {"count": 1, "excl": true, "examples": ["オダイバ!!超次元音楽祭 フユフェス2025"]}}}, {"t": "DAISUKI FULL POWER", "u": "https://ll-fans.jp/data/song/686", "r": "2024年10月23日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 18, "totI": 16, "c5": 0, "c9": 0, "c11": 16, "oth": {"コラボ/他作品": 1, "5人(かのん・恋・メイ・四季・マルガレーテ)": 1}, "othI": {}, "diff": true, "diffI": false, "det": {"コラボ/合同 (出演者全員)": {"count": 1, "excl": true, "examples": ["LoveLive! Series 15th Anniversary ラブライブ！フェス 前夜祭 FILM LIVE ～未来へ届けるタイムカプセル～ （11日 (日) 昼公演）"]}, "5人 (かのん・恋・メイ・四季・マルガレーテ)": {"count": 1, "excl": true, "examples": ["Anime X Game Festival 2025（AGF KOREA 2025） （12月6日（RED STAGE））"]}}}, {"t": "Let's be ONE", "u": "https://ll-fans.jp/data/song/685", "r": "2024年10月23日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 46, "totI": 36, "c5": 0, "c9": 0, "c11": 36, "oth": {"3人(可可・すみれ・マルガレーテ)": 1, "4人(かのん・可可・四季・マルガレーテ)": 1, "3人(かのん・すみれ・メイ)": 1, "10人(冬毬除く)": 6, "9人(恋・夏美除く)": 1}, "othI": {}, "diff": true, "diffI": false, "det": {"3人 (可可・すみれ・マルガレーテ)": {"count": 1, "excl": true, "examples": ["Anime Festival Asia Singapore 2026"]}, "4人 (かのん・可可・四季・マルガレーテ)": {"count": 1, "excl": true, "examples": ["CON-CON HONG KONG 2026"]}, "3人 (かのん・すみれ・メイ)": {"count": 1, "excl": true, "examples": ["U-NEXT MUSIC FES （DAY3）"]}, "10人 (1〜3期生・冬毬除く)": {"count": 6, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 昼公演）"]}, "9人 (恋・夏美除く)": {"count": 1, "excl": true, "examples": ["オダイバ!!超次元音楽祭 フユフェス2025"]}}}, {"t": "Within a Dream", "u": "https://ll-fans.jp/data/song/689", "r": "2024年10月23日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 12, "totI": 12, "c5": 0, "c9": 0, "c11": 12, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "青春HOPPERS", "u": "https://ll-fans.jp/data/song/687", "r": "2024年10月23日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 21, "totI": 17, "c5": 0, "c9": 0, "c11": 17, "oth": {"10人(冬毬除く)": 3, "9人(恋・夏美除く)": 1}, "othI": {}, "diff": true, "diffI": false, "det": {"10人 (1〜3期生・冬毬除く)": {"count": 3, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 昼公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月5日 (土) 夜公演）"]}, "9人 (恋・夏美除く)": {"count": 1, "excl": true, "examples": ["オダイバ!!超次元音楽祭 フユフェス2025"]}}}, {"t": "いつものピースサイン", "u": "https://ll-fans.jp/data/song/693", "r": "2024年11月13日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 10, "totI": 10, "c5": 10, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": true, "diffI": true, "det": {"5人 (1期生)": {"count": 10, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【大阪公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【大阪公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【福岡公演】 （Day2）"]}}}, {"t": "ファイティングコール", "u": "https://ll-fans.jp/data/song/694", "r": "2024年11月13日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 10, "totI": 10, "c5": 0, "c9": 0, "c11": 0, "oth": {"4人(2期生)": 10}, "othI": {"4人(2期生)": 10}, "diff": true, "diffI": true, "det": {"4人 (2期生)": {"count": 10, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【大阪公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【大阪公演】 （Day1）", "ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【福岡公演】 （Day2）"]}}}, {"t": "QUESTION99", "u": "https://ll-fans.jp/data/song/702", "r": "2024年12月11日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 10, "totI": 10, "c5": 0, "c9": 0, "c11": 10, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "真っ赤。", "u": "https://ll-fans.jp/data/song/703", "r": "2024年12月11日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 11, "totI": 11, "c5": 0, "c9": 0, "c11": 0, "oth": {"2人(3期生)": 9, "2人(かのん・マルガレーテ)": 2}, "othI": {"2人(3期生)": 9, "2人(かのん・マルガレーテ)": 2}, "diff": true, "diffI": true, "det": {"2人 (3期生)": {"count": 9, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! 2026 （8月1日(土) 夜公演）", "ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【福岡公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【福岡公演】 （Day1）"]}, "2人 (かのん・マルガレーテ)": {"count": 2, "excl": false, "examples": ["ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【大阪公演】 （Day2）", "ラブライブ！スーパースター!! Liella! 6th LoveLive! Tour ～Let's be ONE～ 【大阪公演】 （Day1）"]}}}, {"t": "スーパースター!!", "u": "https://ll-fans.jp/data/song/710", "r": "2025年01月08日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 20, "totI": 17, "c5": 0, "c9": 0, "c11": 17, "oth": {"10人(冬毬除く)": 3}, "othI": {}, "diff": true, "diffI": false, "det": {"10人 (1〜3期生・冬毬除く)": {"count": 3, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 昼公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月5日 (土) 夜公演）"]}}}, {"t": "君・街・空・星", "u": "https://ll-fans.jp/data/song/712", "r": "2025年01月08日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 10, "totI": 10, "c5": 0, "c9": 0, "c11": 10, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "笑顔のPromise", "u": "https://ll-fans.jp/data/song/707", "r": "2025年01月08日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 10, "totI": 10, "c5": 0, "c9": 0, "c11": 10, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "結ぶメロディ", "u": "https://ll-fans.jp/data/song/714", "r": "2025年01月29日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 10, "totI": 10, "c5": 0, "c9": 0, "c11": 10, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "Aspire", "u": "https://ll-fans.jp/data/song/771", "r": "2025年05月28日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 14, "totI": 10, "c5": 0, "c9": 0, "c11": 10, "oth": {"10人(冬毬除く)": 4}, "othI": {}, "diff": true, "diffI": false, "det": {"10人 (1〜3期生・冬毬除く)": {"count": 4, "excl": true, "examples": ["ラブライブ！スーパースター!! Liella! Special LoveLive! ～Connect the Stars～", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 夜公演）", "ラブライブ！スーパースター!! Liella!のちゅーとりえらいぶ!! （7月6日 (日) 昼公演）"]}}}, {"t": "オレンジのままで", "u": "https://ll-fans.jp/data/song/790", "r": "2025年07月31日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 9, "totI": 8, "c5": 0, "c9": 0, "c11": 8, "oth": {"3人(可可・すみれ・マルガレーテ)": 1}, "othI": {}, "diff": true, "diffI": false, "det": {"3人 (可可・すみれ・マルガレーテ)": {"count": 1, "excl": true, "examples": ["Anime Festival Asia Singapore 2026"]}}}, {"t": "OPEN THE G☆TE!!!", "u": "https://ll-fans.jp/data/song/831", "r": "2025年11月05日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 18, "totI": 16, "c5": 0, "c9": 0, "c11": 16, "oth": {"3人(かのん・千砂都・恋)": 1, "4人(かのん・可可・四季・マルガレーテ)": 1}, "othI": {}, "diff": true, "diffI": false, "det": {"3人 (かのん・千砂都・恋)": {"count": 1, "excl": true, "examples": ["Japan Weekend Madrid（2026年開催）"]}, "4人 (かのん・可可・四季・マルガレーテ)": {"count": 1, "excl": true, "examples": ["CON-CON HONG KONG 2026"]}}}, {"t": "恋のチュートリアル", "u": "https://ll-fans.jp/data/song/897", "r": "2026年06月17日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 12, "totI": 12, "c5": 0, "c9": 0, "c11": 12, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "Hyper Glowing！", "u": "https://ll-fans.jp/data/song/902", "r": "2026年07月08日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 2, "totI": 2, "c5": 0, "c9": 0, "c11": 2, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "スキップ・カプセル", "u": "https://ll-fans.jp/data/song/895", "r": "2026年07月31日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 0, "totI": 0, "c5": 0, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}, {"t": "Songbirds", "u": "https://ll-fans.jp/data/song/929", "r": "2026年11月18日", "oc": 11, "ol": "1〜3期生 (11人)", "tot": 0, "totI": 0, "c5": 0, "c9": 0, "c11": 0, "oth": {}, "othI": {}, "diff": false, "diffI": false, "det": {}}];
+
+    let currentFilter = 'all';
+    let excludePartial = false;
+    let searchQuery = '';
+    let expandedRows = new Set();
+    let allExpanded = false;
+
+    const origBadge = (oc, ol) => {
+      const colors = {
+        5: 'bg-pink-500/15 text-pink-500 border-pink-500/30',
+        6: 'bg-amber-500/15 text-amber-500 border-amber-500/30',
+        8: 'bg-teal-500/15 text-teal-500 border-teal-500/30',
+        9: 'bg-sky-500/15 text-sky-500 border-sky-500/30',
+        11: 'bg-purple-500/15 text-purple-500 border-purple-500/30',
+      };
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${colors[oc] || ''}">${ol}</span>`;
+    };
+
+    const countCell = (val, isOrig) => {
+      if (!val) return `<span class="text-[var(--muted-foreground)] opacity-35">-</span>`;
+      if (isOrig) {
+        return `<span class="inline-block px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-semibold tabular-nums text-xs">${val}</span>`;
+      }
+      return `<span class="inline-block px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--warning)] text-[var(--warning)] font-bold tabular-nums text-xs">${val}</span>`;
+    };
+
+    function updateStats() {
+      const diffCount = SONGS.filter(s => excludePartial ? s.diffI : s.diff).length;
+      const sameCount = SONGS.filter(s => !(excludePartial ? s.diffI : s.diff) && s.tot > 0).length;
+      document.getElementById('stat-diff').textContent = diffCount;
+      document.getElementById('stat-same').textContent = sameCount;
+      document.getElementById('btn-cnt-diff').textContent = diffCount;
+      document.getElementById('btn-cnt-same').textContent = sameCount;
+
+      const badge = document.getElementById('exclStatusBadge');
+      if (excludePartial) {
+        badge.textContent = '欠席・海外・フェス等を除外中';
+        badge.className = 'shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]';
+      } else {
+        badge.textContent = '全公演を表示中';
+        badge.className = 'shrink-0 text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]';
+      }
+    }
+
+    function render() {
+      updateStats();
+      const tbody = document.getElementById('tableBody');
+      const emptyState = document.getElementById('emptyState');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = SONGS.filter(s => {
+        const isDiff = excludePartial ? s.diffI : s.diff;
+        if (currentFilter === 'diff' && !isDiff) return false;
+        if (currentFilter === 'same' && (isDiff || s.tot === 0)) return false;
+        if (currentFilter === 'unperformed' && s.tot !== 0) return false;
+        if (currentFilter === 'oc5' && s.oc !== 5) return false;
+        if (currentFilter === 'oc9' && s.oc !== 9) return false;
+        if (currentFilter === 'oc11' && s.oc !== 11) return false;
+        if (currentFilter === 'ocOther' && s.oc !== 6 && s.oc !== 8) return false;
+
+        if (q) {
+          const inTitle = s.t.toLowerCase().includes(q);
+          const inDet = JSON.stringify(s.det).toLowerCase().includes(q);
+          const inOth = JSON.stringify(excludePartial ? s.othI : s.oth).toLowerCase().includes(q);
+          if (!inTitle && !inDet && !inOth) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      let html = '';
+      filtered.forEach((s) => {
+        const key = s.u;
+        const isDiff = excludePartial ? s.diffI : s.diff;
+        const totVal = excludePartial ? s.totI : s.tot;
+        const othMap = excludePartial ? s.othI : s.oth;
+        const isExp = expandedRows.has(key);
+        const rowClass = isDiff ? 'diff-row' : 'normal-row';
+
+        const othEntries = Object.entries(othMap).map(([k, v]) => {
+          const isSpecialSame = (!isDiff && (s.oc === 6 || s.oc === 8));
+          const cls = isSpecialSame
+            ? 'border-[var(--border)] text-[var(--foreground)]'
+            : 'border-[var(--warning)]/60 text-[var(--warning)] bg-[var(--background)]';
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] ${cls}">${k}: <b>${v}</b></span>`;
+        }).join(' ');
+
+        html += `
+          <tr class="${rowClass} transition-colors">
+            <td class="py-2.5 px-3 align-top">
+              <div class="flex items-start gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <a href="${s.u}" target="_blank" class="font-semibold text-[var(--foreground)] hover:text-[var(--link)] hover:underline">${s.t}</a>
+                    ${isDiff ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--warning)] text-black">★ 異編成</span>' : ''}
+                    ${s.tot === 0 ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">未披露</span>' : ''}
+                  </div>
+                  <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${s.r}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 align-top whitespace-nowrap">${origBadge(s.oc, s.ol)}</td>
+            <td class="py-2.5 px-2 align-top text-right font-mono tabular-nums font-medium">${totVal}</td>
+            <td class="py-2.5 px-2 align-top text-center">${countCell(s.c5, s.oc === 5)}</td>
+            <td class="py-2.5 px-2 align-top text-center">${countCell(s.c9, s.oc === 9)}</td>
+            <td class="py-2.5 px-2 align-top text-center">${countCell(s.c11, s.oc === 11)}</td>
+            <td class="py-2.5 px-3 align-top">
+              <div class="flex flex-wrap gap-1">${othEntries || '<span class="text-[var(--muted-foreground)] opacity-35 text-xs">-</span>'}</div>
+            </td>
+            <td class="py-2.5 px-2 align-top text-center">
+              ${isDiff ? `<button onclick="toggleRow('${key}')" class="px-2 py-1 text-[11px] rounded border border-[var(--border)] bg-[var(--background)] hover:opacity-80 transition whitespace-nowrap">${isExp ? '閉じる' : '詳細'}</button>` : '<span class="text-[var(--muted-foreground)] opacity-35 text-xs">-</span>'}
+            </td>
+          </tr>
+        `;
+
+        if (isDiff && isExp) {
+          const detEntries = Object.entries(s.det).filter(([_, info]) => !excludePartial || !info.excl);
+          const detHtml = detEntries.map(([label, info]) => {
+            const exs = info.examples.map(ex => `<li class="text-[11px] text-[var(--muted-foreground)]">• ${ex}</li>`).join('');
+            const exclTag = info.excl ? `<span class="ml-1.5 text-[10px] px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-normal">欠席/少人数回</span>` : '';
+            return `
+              <div class="p-2.5 rounded-md bg-[var(--background)] border border-[var(--border)]">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-xs font-semibold text-[var(--warning)]">${label}${exclTag}</span>
+                  <span class="text-xs font-mono font-bold">${info.count}回</span>
+                </div>
+                <ul class="space-y-0.5">${exs}${info.count > info.examples.length ? `<li class="text-[11px] text-[var(--muted-foreground)] italic">…ほか ${info.count - info.examples.length} 公演</li>` : ''}</ul>
+              </div>
+            `;
+          }).join('');
+
+          html += `
+            <tr class="bg-[var(--card)]">
+              <td colspan="8" class="px-4 py-3 border-l-4 border-[var(--warning)]">
+                <div class="text-xs font-semibold mb-2 text-[var(--foreground)]">「${s.t}」の音源と異なるメンバー歌唱の内訳（代表公演例）</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  ${detHtml}
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+      });
+
+      tbody.innerHTML = html;
+    }
+
+    window.toggleRow = (key) => {
+      if (expandedRows.has(key)) expandedRows.delete(key);
+      else expandedRows.add(key);
+      const themeBtn = document.getElementById('themeToggleBtn');
+    const syncThemeBtn = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      themeBtn.textContent = isDark ? '☀️ ライト' : '🌙 ダーク';
+    };
+    syncThemeBtn();
+    themeBtn.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeBtn();
+    });
+
+    render();
+    };
+
+    document.getElementById('excludePartialChk').addEventListener('change', (e) => {
+      excludePartial = e.target.checked;
+      if (allExpanded) {
+        expandedRows.clear();
+        SONGS.filter(s => excludePartial ? s.diffI : s.diff).forEach(s => expandedRows.add(s.u));
+      }
+      render();
+    });
+
+    document.getElementById('filterBtns').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      currentFilter = btn.dataset.filter;
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        if (b === btn) {
+          b.className = 'filter-btn px-2.5 py-1.5 text-xs font-medium rounded-md bg-[var(--primary)] text-[var(--primary-foreground)]';
+        } else {
+          b.className = 'filter-btn px-2.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-80';
+        }
+      });
+      render();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      render();
+    });
+
+    document.getElementById('toggleAllBtn').addEventListener('click', () => {
+      allExpanded = !allExpanded;
+      if (allExpanded) {
+        SONGS.filter(s => excludePartial ? s.diffI : s.diff).forEach(s => expandedRows.add(s.u));
+        document.getElementById('toggleAllBtn').textContent = '詳細をすべて閉じる';
+      } else {
+        expandedRows.clear();
+        document.getElementById('toggleAllBtn').textContent = '異編成の詳細をすべて開く';
+      }
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
